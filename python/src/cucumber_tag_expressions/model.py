@@ -207,7 +207,7 @@ class Not(Expression):
         return f"Not({self.term!r})"
 
 
-class True_(Expression):  # noqa: N801
+class True_(Expression):
     """Boolean expression that is always true."""
 
     def evaluate(self, values):
