@@ -1,3 +1,4 @@
+[![test-dart](https://github.com/cucumber/tag-expressions/actions/workflows/test-dart.yaml/badge.svg)](https://github.com/cucumber/tag-expressions/actions/workflows/test-dart.yaml)
 [![test-go](https://github.com/cucumber/tag-expressions/actions/workflows/test-go.yaml/badge.svg)](https://github.com/cucumber/tag-expressions/actions/workflows/test-go.yaml)
 [![test-java](https://github.com/cucumber/tag-expressions/actions/workflows/test-java.yaml/badge.svg)](https://github.com/cucumber/tag-expressions/actions/workflows/test-java.yaml)
 [![test-javascript](https://github.com/cucumber/tag-expressions/actions/workflows/test-javascript.yaml/badge.svg)](https://github.com/cucumber/tag-expressions/actions/workflows/test-javascript.yaml)
