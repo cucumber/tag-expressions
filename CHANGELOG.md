@@ -6,6 +6,9 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/)
 and this project adheres to [Semantic Versioning](http://semver.org/).
 
 ## [Unreleased]
+### Added
+- [Dart] Add a Dart implementation.
+
 ### Changed
 - [.NET] Test project now targets .NET 10 only, as .NET 8 and .NET 9 are out of support.
 

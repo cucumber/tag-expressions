@@ -1,0 +1,26 @@
+name: cucumber_tag_expressions
+description: >-
+  Parse and evaluate Cucumber tag expressions to select scenarios and hooks
+  using and, or, not, and parentheses.
+version: 0.1.0
+homepage: https://github.com/cucumber/tag-expressions
+repository: https://github.com/cucumber/tag-expressions/tree/main/dart
+issue_tracker: https://github.com/cucumber/tag-expressions/issues
+
+funding:
+  - https://opencollective.com/cucumber
+  - https://github.com/sponsors/cucumber
+
+environment:
+  sdk: ^3.8.0
+
+topics:
+  - cucumber
+  - bdd
+  - gherkin
+  - testing
+  - tag-expressions
+
+dev_dependencies:
+  test: ^1.24.0
+  yaml: ^3.1.2
