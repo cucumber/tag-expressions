@@ -7,10 +7,6 @@ sealed class TagExpression {
   ///
   /// Tag names are matched exactly, including the `@` prefix when present.
   bool evaluate(Iterable<String> tags);
-
-  /// Formats the expression with explicit grouping and escaping.
-  @override
-  String toString();
 }
 
 /// Parses [expression] into a [TagExpression].
@@ -139,9 +135,9 @@ Never _syntaxError(String expression, String reason) {
 }
 
 final class _Literal extends TagExpression {
-  _Literal(this.token) : value = _unescape(token);
+  _Literal(this.escapedValue) : value = _unescape(escapedValue);
 
-  final String token;
+  final String escapedValue;
   final String value;
 
   static String _unescape(String token) {
@@ -162,7 +158,7 @@ final class _Literal extends TagExpression {
   bool evaluate(Iterable<String> tags) => tags.any((tag) => tag == value);
 
   @override
-  String toString() => token;
+  String toString() => escapedValue;
 }
 
 final class _Binary extends TagExpression {
