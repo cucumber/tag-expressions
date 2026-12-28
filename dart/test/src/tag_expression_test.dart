@@ -41,6 +41,12 @@ void main() {
     expect(parse(expression.toString()).evaluate(['@slow\tui']), isTrue);
   });
 
+  test('preserves Unicode and mixed escapes next to a group', () {
+    final expression = parse(r'(@🚀\\\(fast\ test\))');
+    expect(expression.evaluate([r'@🚀\(fast test)']), isTrue);
+    expect(expression.toString(), r'@🚀\\\(fast\ test\)');
+  });
+
   test('an empty group cannot be used as an operand', () {
     expect(() => parse('@smoke and ()'), throwsFormatException);
   });

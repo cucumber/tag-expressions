@@ -26,7 +26,8 @@ TagExpression parse(String expression) {
   }
 
   // Shunting yard: reduce pending operators into expression tree nodes.
-  final operators = <_Symbol>[];
+  const precedence = {'(': -1, 'or': 0, 'and': 1, 'not': 2};
+  final operators = <String>[];
   final operands = <TagExpression>[];
   var expectsOperand = true;
 
@@ -43,7 +44,7 @@ TagExpression parse(String expression) {
     final operator = operators.removeLast();
     final right = operands.removeLast();
     operands.add(
-      operator == _Symbol.not
+      operator == 'not'
           ? _Not(right)
           : _Binary(operands.removeLast(), operator, right),
     );
@@ -51,38 +52,38 @@ TagExpression parse(String expression) {
 
   for (final token in tokens) {
     switch (token) {
-      case final _Symbol symbol && (_Symbol.not || _Symbol.openGroup):
+      case 'not' || '(':
         expect(operand: true);
-        operators.add(symbol);
-      case final _Symbol operator && (_Symbol.and || _Symbol.or):
+        operators.add(token);
+      case 'and' || 'or':
         expect(operand: false);
         while (operators.isNotEmpty &&
-            operators.last.precedence >= operator.precedence) {
+            precedence[operators.last]! >= precedence[token]!) {
           reduce();
         }
-        operators.add(operator);
+        operators.add(token);
         expectsOperand = true;
-      case _Symbol.closeGroup:
+      case ')':
         expect(operand: false);
-        while (operators.isNotEmpty && operators.last != _Symbol.openGroup) {
+        while (operators.isNotEmpty && operators.last != '(') {
           reduce();
         }
         if (operators.isEmpty) {
           _syntaxError(expression, 'Unmatched )');
         }
         operators.removeLast();
-      case _LiteralToken(:final value):
+      default:
         expect(operand: true);
-        operands.add(_Literal(value));
+        operands.add(_Literal(token));
         expectsOperand = false;
     }
   }
 
-  if (expectsOperand && tokens.last != _Symbol.openGroup) {
+  if (expectsOperand && tokens.last != '(') {
     _syntaxError(expression, 'Expected operand');
   }
   while (operators.isNotEmpty) {
-    if (operators.last == _Symbol.openGroup) {
+    if (operators.last == '(') {
       _syntaxError(expression, 'Unmatched (');
     }
     reduce();
@@ -90,68 +91,37 @@ TagExpression parse(String expression) {
   return operands.single;
 }
 
-sealed class _Token {}
+// Keep escapes so standalone \( and \) remain distinct from grouping.
+List<String> _tokenize(String expression) {
+  final tokens = <String>[];
+  final runes = expression.runes.iterator;
+  var start = 0;
 
-final class _LiteralToken implements _Token {
-  const _LiteralToken(this.value);
-
-  final String value;
-}
-
-enum _Symbol implements _Token {
-  openGroup(-1),
-  closeGroup(-1),
-  or(0),
-  and(1),
-  not(2);
-
-  const _Symbol(this.precedence);
-
-  final int precedence;
-}
-
-List<_Token> _tokenize(String expression) {
-  final tokens = <_Token>[];
-  final literal = StringBuffer();
-  var escaped = false;
-
-  void flushLiteral() {
-    if (literal.isEmpty) {
-      return;
-    }
-    final value = literal.toString();
-    tokens.add(switch (value) {
-      'and' => _Symbol.and,
-      'or' => _Symbol.or,
-      'not' => _Symbol.not,
-      _ => _LiteralToken(value),
-    });
-    literal.clear();
-  }
-
-  for (final rune in expression.runes) {
-    final character = String.fromCharCode(rune);
-    if (escaped) {
-      if (!_escapable.hasMatch(character)) {
-        _syntaxError(expression, 'Illegal escape before "$character"');
+  while (runes.moveNext()) {
+    final character = runes.currentAsString;
+    if (character == r'\') {
+      if (!runes.moveNext()) {
+        _syntaxError(expression, 'Illegal escape before "<end-of-input>"');
       }
-      literal.write(character);
-      escaped = false;
-    } else if (character == r'\') {
-      escaped = true;
-    } else if (character == '(' || character == ')') {
-      flushLiteral();
-      tokens.add(character == '(' ? _Symbol.openGroup : _Symbol.closeGroup);
+      if (!_escapable.hasMatch(runes.currentAsString)) {
+        _syntaxError(
+          expression,
+          'Illegal escape before "${runes.currentAsString}"',
+        );
+      }
     } else if (_escapable.hasMatch(character)) {
-      flushLiteral();
-    } else {
-      literal.write(character);
+      if (start < runes.rawIndex) {
+        tokens.add(expression.substring(start, runes.rawIndex));
+      }
+      if (character == '(' || character == ')') {
+        tokens.add(character);
+      }
+      start = runes.rawIndex + character.length;
     }
   }
-  if (escaped) {
-    _syntaxError(expression, 'Illegal escape before "<end-of-input>"');
+  if (start < expression.length) {
+    tokens.add(expression.substring(start));
   }
-  flushLiteral();
   return tokens;
 }
 
@@ -166,34 +136,46 @@ Never _syntaxError(String expression, String reason) {
 }
 
 final class _Literal extends TagExpression {
-  const _Literal(this.value);
+  _Literal(this.token) : value = _unescape(token);
 
+  final String token;
   final String value;
+
+  static String _unescape(String token) {
+    if (!token.contains(r'\')) {
+      return token;
+    }
+    final result = StringBuffer();
+    for (var i = 0; i < token.length; i++) {
+      if (token[i] == r'\') {
+        i++;
+      }
+      result.write(token[i]);
+    }
+    return result.toString();
+  }
 
   @override
   bool evaluate(Iterable<String> tags) => tags.any((tag) => tag == value);
 
   @override
-  String toString() => value.replaceAllMapped(
-    _escapable,
-    (match) => '\\${match[0]}',
-  );
+  String toString() => token;
 }
 
 final class _Binary extends TagExpression {
   const _Binary(this.left, this.operator, this.right);
 
   final TagExpression left;
-  final _Symbol operator;
+  final String operator;
   final TagExpression right;
 
   @override
-  bool evaluate(Iterable<String> tags) => operator == _Symbol.and
+  bool evaluate(Iterable<String> tags) => operator == 'and'
       ? left.evaluate(tags) && right.evaluate(tags)
       : left.evaluate(tags) || right.evaluate(tags);
 
   @override
-  String toString() => '( $left ${operator.name} $right )';
+  String toString() => '( $left $operator $right )';
 }
 
 final class _Not extends TagExpression {
