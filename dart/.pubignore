@@ -1,0 +1,5 @@
+test/
+pubspec.lock
+CONTRIBUTING.md
+coverage/
+doc/
