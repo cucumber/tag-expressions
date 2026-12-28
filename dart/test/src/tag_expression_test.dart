@@ -23,6 +23,11 @@ void main() {
     expect(expression.toString(), isEmpty);
   });
 
+  test('U+0085 separates tokens unless escaped', () {
+    expect(parse('a\u0085and\u0085b').evaluate(['a', 'b']), isTrue);
+    expect(parse('a\\\u0085b').evaluate(['a\u0085b']), isTrue);
+  });
+
   test('not can be chained and takes precedence over and', () {
     final expression = parse('not not(a) and b');
     expect(expression.evaluate(['a', 'b']), isTrue);

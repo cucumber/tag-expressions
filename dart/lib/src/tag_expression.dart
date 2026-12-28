@@ -103,13 +103,13 @@ List<String> _tokenize(String expression) {
       if (!runes.moveNext()) {
         _syntaxError(expression, 'Illegal escape before "<end-of-input>"');
       }
-      if (!_escapable.hasMatch(runes.currentAsString)) {
+      if (!_isEscapable(runes.currentAsString)) {
         _syntaxError(
           expression,
           'Illegal escape before "${runes.currentAsString}"',
         );
       }
-    } else if (_escapable.hasMatch(character)) {
+    } else if (_isEscapable(character)) {
       if (start < runes.rawIndex) {
         tokens.add(expression.substring(start, runes.rawIndex));
       }
@@ -125,8 +125,11 @@ List<String> _tokenize(String expression) {
   return tokens;
 }
 
-// ECMAScript's \s does not include U+0085 (next line).
-final _escapable = RegExp(r'[\s\u0085\\()]');
+bool _isEscapable(String character) =>
+    character == r'\' ||
+    character == '(' ||
+    character == ')' ||
+    character.trim().isEmpty;
 
 Never _syntaxError(String expression, String reason) {
   throw FormatException(
