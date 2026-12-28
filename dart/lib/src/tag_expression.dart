@@ -71,9 +71,9 @@ TagExpression parse(String expression) {
           _syntaxError(expression, 'Unmatched )');
         }
         operators.removeLast();
-      case _Literal():
+      case _LiteralToken(:final value):
         expect(operand: true);
-        operands.add(token);
+        operands.add(_Literal(value));
         expectsOperand = false;
     }
   }
@@ -91,6 +91,12 @@ TagExpression parse(String expression) {
 }
 
 sealed class _Token {}
+
+final class _LiteralToken implements _Token {
+  const _LiteralToken(this.value);
+
+  final String value;
+}
 
 enum _Symbol implements _Token {
   openGroup(-1),
@@ -118,7 +124,7 @@ List<_Token> _tokenize(String expression) {
       'and' => _Symbol.and,
       'or' => _Symbol.or,
       'not' => _Symbol.not,
-      _ => _Literal(value),
+      _ => _LiteralToken(value),
     });
     literal.clear();
   }
@@ -159,7 +165,7 @@ Never _syntaxError(String expression, String reason) {
   );
 }
 
-final class _Literal extends TagExpression implements _Token {
+final class _Literal extends TagExpression {
   const _Literal(this.value);
 
   final String value;
